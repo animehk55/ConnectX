@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConnectX — MCP Connector Suite · Design Wireframe & Architecture</title>
+<style>
+  :root {
+    --bg: #0d0f18;
+    --surface: #13161f;
+    --surface2: #1a1e2e;
+    --surface3: #1f2437;
+    --border: #2a2f45;
+    --primary: #5b8ef0;
+    --primary-glow: rgba(91,142,240,0.18);
+    --accent: #7c5cfc;
+    --accent2: #22d3c8;
+    --accent3: #f97316;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --text: #e2e8f0;
+    --text-dim: #8892a4;
+    --text-muted: #4e596e;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  a { color: var(--primary); text-decoration: none; }
+
+  /* ── NAV ── */
+  .top-nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,15,24,0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; height: 56px;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+  .nav-logo .dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 6px 16px; border-radius: 6px; font-size: 13px; cursor: pointer;
+    color: var(--text-dim); border: none; background: none; transition: all .2s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface2); }
+  .nav-tab.active { color: var(--primary); background: var(--primary-glow); }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.25); }
+  .badge-blue  { background: var(--primary-glow); color: var(--primary); border: 1px solid rgba(91,142,240,.3); }
+
+  /* ── PAGE SECTIONS ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── SECTION WRAPPERS ── */
+  .section { padding: 48px 40px; max-width: 1400px; margin: 0 auto; }
+  .section-header { margin-bottom: 32px; }
+  .section-header h2 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .section-header p { color: var(--text-dim); font-size: 14px; }
+  .label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text-dim); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(135deg, #0d0f18 0%, #111527 40%, #141a2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 72px 40px 56px;
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% -20%, rgba(91,142,240,0.12), transparent);
+  }
+  .hero-tag { display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; background: var(--primary-glow); color: var(--primary); border: 1px solid rgba(91,142,240,.3); margin-bottom: 20px; }
+  .hero h1 { font-size: 46px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; background: linear-gradient(135deg, #fff 0%, #a8bde8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { font-size: 17px; color: var(--text-dim); max-width: 640px; margin: 0 auto 32px; }
+  .hero-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--surface2); color: var(--text-dim); }
+  .chip.pg { border-color: rgba(52,168,83,.3); color: #4ade80; }
+  .chip.kafka { border-color: rgba(249,115,22,.3); color: #fb923c; }
+  .chip.pbi { border-color: rgba(240,180,41,.3); color: #fbbf24; }
+  .chip.tableau { border-color: rgba(34,211,200,.3); color: #2dd4bf; }
+  .chip.sql { border-color: rgba(91,142,240,.3); color: var(--primary); }
+  .chip.dynamo { border-color: rgba(124,92,252,.3); color: #a78bfa; }
+
+  /* ── STAT CARDS ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .stat-val { font-size: 32px; font-weight: 800; margin-bottom: 4px; }
+  .stat-label { font-size: 13px; color: var(--text-dim); }
+  .stat-sub { font-size: 11px; color: var(--green); margin-top: 6px; }
+
+  /* ── CHAT PAGE ── */
+  .chat-layout { display: grid; grid-template-columns: 280px 1fr 320px; height: calc(100vh - 56px); overflow: hidden; }
+
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 16px; }
+  .sidebar-section { margin-bottom: 24px; }
+  .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text-dim); transition: all .15s; margin-bottom: 2px; }
+  .sidebar-item:hover { background: var(--surface2); color: var(--text); }
+  .sidebar-item.active { background: var(--primary-glow); color: var(--primary); }
+  .sidebar-icon { width: 20px; height: 20px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
+
+  .chat-main { display: flex; flex-direction: column; background: var(--bg); }
+  .chat-header { padding: 14px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface); flex-shrink: 0; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+  .msg-user, .msg-ai { display: flex; gap: 12px; align-items: flex-start; }
+  .msg-user { flex-direction: row-reverse; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+  .avatar-user { background: var(--accent); color: #fff; }
+  .avatar-ai { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; }
+  .bubble { max-width: 75%; }
+  .bubble-inner { padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.55; }
+  .msg-user .bubble-inner { background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+  .msg-ai .bubble-inner { background: var(--surface2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .bubble-meta { font-size: 11px; color: var(--text-muted); margin-top: 4px; padding: 0 4px; }
+  .msg-user .bubble-meta { text-align: right; }
+
+  .result-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; border-radius: 8px; overflow: hidden; }
+  .result-table th { background: var(--surface3); color: var(--text-dim); padding: 8px 12px; text-align: left; font-weight: 600; font-size: 11px; }
+  .result-table td { padding: 8px 12px; border-top: 1px solid var(--border); }
+  .result-table tr:hover td { background: rgba(255,255,255,.02); }
+
+  .policy-event { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.2); font-size: 11px; color: var(--yellow); margin-top: 8px; }
+  .policy-block { background: rgba(239,68,68,.08); border-color: rgba(239,68,68,.2); color: var(--red); }
+
+  .follow-ups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .follow-chip { padding: 4px 10px; border-radius: 12px; font-size: 11px; border: 1px solid var(--border); color: var(--text-dim); cursor: pointer; background: var(--surface3); }
+  .follow-chip:hover { border-color: var(--primary); color: var(--primary); }
+
+  .chat-input-bar { padding: 16px 24px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+  .input-row { display: flex; gap: 10px; align-items: center; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; transition: border-color .2s; }
+  .input-row:focus-within { border-color: var(--primary); }
+  .input-row input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-size: 14px; }
+  .input-row input::placeholder { color: var(--text-muted); }
+  .send-btn { width: 34px; height: 34px; border-radius: 8px; background: var(--primary); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; flex-shrink: 0; }
+  .input-hints { display: flex; gap: 8px; margin-top: 8px; }
+  .hint-chip { padding: 3px 10px; border-radius: 10px; font-size: 11px; background: var(--surface3); color: var(--text-muted); border: 1px solid var(--border); cursor: pointer; }
+
+  .context-panel { border-left: 1px solid var(--border); background: var(--surface); overflow-y: auto; padding: 16px; }
+  .context-section { margin-bottom: 20px; }
+  .prov-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .prov-key { color: var(--text-muted); }
+  .prov-val { color: var(--text); font-family: monospace; font-size: 11px; }
+  .connector-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .conn-live { background: rgba(34,197,94,.12); color: var(--green); border: 1px solid rgba(34,197,94,.25); }
+  .conn-warn { background: rgba(245,158,11,.12); color: var(--yellow); border: 1px solid rgba(245,158,11,.25); }
+
+  /* ── CATALOG PAGE ── */
+  .catalog-layout { display: grid; grid-template-columns: 260px 1fr; height: calc(100vh - 56px); overflow: hidden; }
+  .catalog-filters { padding: 16px; border-right: 1px solid var(--border); background: var(--surface); overflow-y: auto; }
+  .filter-group { margin-bottom: 20px; }
+  .filter-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-bottom: 8px; }
+  .filter-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; color: var(--text-dim); cursor: pointer; }
+  .filter-item input[type=checkbox] { accent-color: var(--primary); }
+  .search-box { width: 100%; padding: 9px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px; outline: none; margin-bottom: 16px; }
+  .search-box:focus { border-color: var(--primary); }
+
+  .catalog-main { overflow-y: auto; padding: 24px; background: var(--bg); }
+  .catalog-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .source-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+  .source-card-header { padding: 16px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .source-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .source-meta { flex: 1; }
+  .source-name { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .source-type { font-size: 12px; color: var(--text-muted); }
+  .source-card-body { padding: 16px 20px; }
+  .table-list { display: flex; flex-direction: column; gap: 6px; }
+  .table-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 8px; background: var(--surface2); font-size: 13px; cursor: pointer; }
+  .table-row:hover { background: var(--surface3); }
+  .table-row-left { display: flex; align-items: center; gap: 8px; }
+  .col-count { font-size: 11px; color: var(--text-muted); }
+
+  /* ── REPORT VIEWER ── */
+  .report-layout { display: grid; grid-template-columns: 240px 1fr 280px; height: calc(100vh - 56px); overflow: hidden; }
+  .report-list { padding: 16px; border-right: 1px solid var(--border); background: var(--surface); overflow-y: auto; }
+  .report-item { padding: 10px 12px; border-radius: 8px; cursor: pointer; margin-bottom: 4px; }
+  .report-item:hover { background: var(--surface2); }
+  .report-item.active { background: var(--primary-glow); border: 1px solid rgba(91,142,240,.3); }
+  .report-name { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+  .report-sub { font-size: 11px; color: var(--text-muted); }
+  .report-preview { background: var(--bg); overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .embed-placeholder { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0; overflow: hidden; }
+  .embed-titlebar { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .embed-body { height: 300px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 13px; background: repeating-linear-gradient(45deg, var(--surface2), var(--surface2) 10px, var(--surface) 10px, var(--surface) 20px); }
+  .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding: 0 20px; }
+  .bar { flex: 1; border-radius: 4px 4px 0 0; min-width: 24px; }
+  .explain-panel { padding: 16px; border-left: 1px solid var(--border); background: var(--surface); overflow-y: auto; }
+  .explain-block { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.55; }
+  .explain-block .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent2); margin-bottom: 6px; }
+
+  /* ── ADMIN PAGE ── */
+  .admin-layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 56px); }
+  .admin-sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 16px; }
+  .admin-menu-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13px; color: var(--text-dim); cursor: pointer; margin-bottom: 2px; }
+  .admin-menu-item:hover { background: var(--surface2); color: var(--text); }
+  .admin-menu-item.active { background: var(--primary-glow); color: var(--primary); }
+  .admin-content { padding: 28px 32px; background: var(--bg); overflow-y: auto; }
+  .connector-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .connector-table th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+  .connector-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .connector-table tr:hover td { background: rgba(255,255,255,.015); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot-yellow { background: var(--yellow); }
+  .dot-red { background: var(--red); }
+  .action-btn { padding: 4px 12px; border-radius: 6px; font-size: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text-dim); cursor: pointer; }
+  .action-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-danger { border-color: rgba(239,68,68,.3); color: var(--red); }
+
+  .audit-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .audit-time { color: var(--text-muted); flex-shrink: 0; font-family: monospace; width: 140px; }
+  .audit-user { color: var(--primary); flex-shrink: 0; width: 80px; }
+  .audit-query { color: var(--text); flex: 1; font-family: monospace; font-size: 11px; }
+  .audit-badge { flex-shrink: 0; }
+
+  /* ── ARCHITECTURE PAGE ── */
+  .arch-page { padding: 40px; max-width: 1200px; margin: 0 auto; }
+  .arch-section { margin-bottom: 56px; }
+  .arch-section h3 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .arch-section p { color: var(--text-dim); font-size: 14px; margin-bottom: 28px; }
+
+  /* Flow diagram styles */
+  .flow-diagram { position: relative; }
+  .flow-row { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 0; }
+  .flow-node {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 20px; text-align: center;
+    font-size: 13px; font-weight: 600; position: relative;
+    min-width: 140px; cursor: default;
+    transition: all .2s;
+  }
+  .flow-node:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .flow-node.primary { background: linear-gradient(135deg, rgba(91,142,240,.2), rgba(91,142,240,.08)); border-color: rgba(91,142,240,.4); color: var(--primary); }
+  .flow-node.accent { background: linear-gradient(135deg, rgba(124,92,252,.2), rgba(124,92,252,.08)); border-color: rgba(124,92,252,.4); color: #a78bfa; }
+  .flow-node.green { background: linear-gradient(135deg, rgba(34,197,94,.15), rgba(34,197,94,.05)); border-color: rgba(34,197,94,.3); color: var(--green); }
+  .flow-node.orange { background: linear-gradient(135deg, rgba(249,115,22,.15), rgba(249,115,22,.05)); border-color: rgba(249,115,22,.3); color: #fb923c; }
+  .flow-node.teal { background: linear-gradient(135deg, rgba(34,211,200,.15), rgba(34,211,200,.05)); border-color: rgba(34,211,200,.3); color: var(--accent2); }
+  .flow-node.yellow { background: linear-gradient(135deg, rgba(245,158,11,.15), rgba(245,158,11,.05)); border-color: rgba(245,158,11,.3); color: var(--yellow); }
+  .flow-node .node-sub { font-size: 10px; font-weight: 400; color: var(--text-muted); margin-top: 3px; }
+
+  .flow-arrow { color: var(--text-muted); font-size: 20px; padding: 0 8px; user-select: none; }
+  .flow-arrow-down { text-align: center; font-size: 22px; color: var(--text-muted); line-height: 28px; margin: 2px 0; }
+
+  .flow-split { display: flex; justify-content: center; gap: 16px; position: relative; }
+  .flow-split::before {
+    content: ''; position: absolute; top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 80%; height: 1px; background: var(--border);
+  }
+  .split-item { display: flex; flex-direction: column; align-items: center; }
+  .split-line { width: 1px; height: 24px; background: var(--border); margin: 0 auto 0; }
+
+  .vertical-flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+
+  /* layered arch */
+  .layer-diagram { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .layer { padding: 16px 24px; border-bottom: 1px solid var(--border); }
+  .layer:last-child { border-bottom: none; }
+  .layer-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+  .layer-nodes { display: flex; gap: 10px; flex-wrap: wrap; }
+  .layer-node { padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid; }
+  .l-client { background: rgba(91,142,240,.1); border-color: rgba(91,142,240,.3); color: var(--primary); }
+  .l-basemind { background: rgba(124,92,252,.1); border-color: rgba(124,92,252,.3); color: #a78bfa; }
+  .l-gateway { background: rgba(34,211,200,.1); border-color: rgba(34,211,200,.3); color: var(--accent2); }
+  .l-adapter { background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.3); color: var(--green); }
+  .l-bi { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.3); color: var(--yellow); }
+  .l-obs { background: rgba(249,115,22,.1); border-color: rgba(249,115,22,.3); color: #fb923c; }
+
+  /* sequence */
+  .seq-diagram { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; font-size: 12px; }
+  .seq-actors { display: flex; gap: 0; margin-bottom: 16px; }
+  .seq-actor { flex: 1; text-align: center; padding: 8px 4px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text-dim); margin: 0 4px; }
+  .seq-step { display: flex; align-items: center; gap: 0; margin-bottom: 8px; position: relative; }
+  .seq-line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--primary), var(--accent)); position: relative; }
+  .seq-line::after { content: '▶'; position: absolute; right: -5px; top: -7px; font-size: 12px; color: var(--primary); }
+  .seq-line.ret { background: linear-gradient(90deg, var(--accent2), var(--accent2)); opacity: 0.6; }
+  .seq-line.ret::after { content: '◀'; left: -5px; right: auto; color: var(--accent2); }
+  .seq-label { font-size: 10px; color: var(--text-dim); position: absolute; top: -16px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--surface); padding: 0 4px; }
+  .seq-spacer { flex: 1; }
+
+  /* component cards */
+  .component-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .component-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .component-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .component-card ul { list-style: none; padding: 0; }
+  .component-card ul li { font-size: 12px; color: var(--text-dim); padding: 3px 0; padding-left: 14px; position: relative; }
+  .component-card ul li::before { content: '→'; position: absolute; left: 0; color: var(--text-muted); }
+
+  .policy-flow { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .policy-step { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .policy-step:last-child { border-bottom: none; }
+  .policy-step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--primary-glow); color: var(--primary); border: 1px solid rgba(91,142,240,.3); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .policy-step-content { flex: 1; }
+  .policy-step-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .policy-step-desc { font-size: 12px; color: var(--text-muted); }
+
+  /* ── WIREFRAME ANNOTATIONS ── */
+  .wireframe-note {
+    border-left: 3px solid var(--accent); padding: 10px 14px;
+    background: rgba(124,92,252,.06); border-radius: 0 8px 8px 0;
+    font-size: 12px; color: var(--text-dim); margin: 12px 0;
+  }
+  .wireframe-note strong { color: var(--accent); }
+
+  /* ── HISTORY PAGE ── */
+  .history-page { padding: 28px 36px; }
+  .history-filters { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; }
+  .filter-btn { padding: 6px 14px; border-radius: 6px; font-size: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text-dim); cursor: pointer; }
+  .filter-btn.active { border-color: var(--primary); background: var(--primary-glow); color: var(--primary); }
+  .history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .history-table th { padding: 9px 14px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+  .history-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .history-table tr:hover td { background: rgba(255,255,255,.015); cursor: pointer; }
+  .query-text { font-family: monospace; font-size: 11px; color: var(--text-dim); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .duration-bar { height: 4px; border-radius: 2px; background: var(--primary); margin-top: 4px; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* ── TOOLTIP ── */
+  .tooltip-wrapper { position: relative; display: inline-block; }
+  .tooltip { position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%);
+    background: #1a1e2e; border: 1px solid var(--border); color: var(--text); font-size: 11px;
+    padding: 6px 10px; border-radius: 6px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s; z-index: 50; }
+  .tooltip-wrapper:hover .tooltip { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     TOP NAVIGATION
+══════════════════════════════════════════════ -->
+<nav class="top-nav">
+  <div class="nav-logo">
+    <div class="dot"></div>
+    <span>ConnectX</span>
+    <span style="color:var(--text-muted);font-size:12px;font-weight:400">MCP Connector Suite</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('overview')">Overview</button>
+    <button class="nav-tab" onclick="showPage('chat')">💬 Chat Query</button>
+    <button class="nav-tab" onclick="showPage('catalog')">📚 Data Catalog</button>
+    <button class="nav-tab" onclick="showPage('reports')">📊 Reports</button>
+    <button class="nav-tab" onclick="showPage('history')">🕓 History</button>
+    <button class="nav-tab" onclick="showPage('admin')">⚙️ Admin</button>
+    <button class="nav-tab" onclick="showPage('architecture')" style="color:var(--accent2)">🏗 Architecture</button>
+  </div>
+  <div class="nav-right">
+    <span class="badge badge-green">● 7 connectors live</span>
+    <span class="badge badge-blue">v1.0 MVP</span>
+    <div style="width:30px;height:30px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff">AK</div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: OVERVIEW
+══════════════════════════════════════════════ -->
+<div class="page active" id="page-overview">
+  <div class="hero">
+    <div class="hero-tag">Hackathon 2026 · MCP Connector Suite</div>
+    <h1>ConnectX</h1>
+    <p>Unified Enterprise Data Intelligence Portal — one natural language interface across all your databases, streams, and BI platforms, governed by a single policy engine.</p>
+    <div class="hero-chips">
+      <span class="chip pg">PostgreSQL</span>
+      <span class="chip sql">SQL Server</span>
+      <span class="chip dynamo">DynamoDB</span>
+      <span class="chip kafka">Kafka</span>
+      <span class="chip pbi">Power BI</span>
+      <span class="chip tableau">Tableau</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--primary)">7</div>
+        <div class="stat-label">Active Connectors</div>
+        <div class="stat-sub">↑ 2 BI connectors new</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--green)">1,248</div>
+        <div class="stat-label">Queries Today</div>
+        <div class="stat-sub">↑ 12% vs yesterday</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--yellow)">23</div>
+        <div class="stat-label">Policy Blocks</div>
+        <div class="stat-sub">unsafe write attempts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--accent2)">99.4%</div>
+        <div class="stat-label">Gateway Uptime</div>
+        <div class="stat-sub">last 30 days</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="gap:24px">
+      <!-- How It Works -->
+      <div class="card">
+        <div class="card-title">⚡ How It Works</div>
+        <div style="display:flex;flex-direction:column;gap:0">
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--primary-glow);color:var(--primary);border:1px solid rgba(91,142,240,.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">1</div>
+            <div>
+              <div style="font-size:13px;font-weight:600">User sends natural language prompt</div>
+              <div style="font-size:12px;color:var(--text-muted)">via Android or Web app through Basemind Chat UI</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)">
+            <div style="width:28px;height:28px;border-radius:50%;background:rgba(124,92,252,.12);color:#a78bfa;border:1px solid rgba(124,92,252,.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">2</div>
+            <div>
+              <div style="font-size:13px;font-weight:600">Basemind API enriches & orchestrates</div>
+              <div style="font-size:12px;color:var(--text-muted)">adds user_id, tenant, policy_profile, trace_id</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)">
+            <div style="width:28px;height:28px;border-radius:50%;background:rgba(34,211,200,.12);color:var(--accent2);border:1px solid rgba(34,211,200,.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">3</div>
+            <div>
+              <div style="font-size:13px;font-weight:600">MCP Gateway validates & routes</div>
+              <div style="font-size:12px;color:var(--text-muted)">policy checks → capability routing → adapter selection</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)">
+            <div style="width:28px;height:28px;border-radius:50%;background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">4</div>
+            <div>
+              <div style="font-size:13px;font-weight:600">Provider executes & normalizes</div>
+              <div style="font-size:12px;color:var(--text-muted)">query runs, result normalized to unified schema</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0">
+            <div style="width:28px;height:28px;border-radius:50%;background:rgba(249,115,22,.12);color:#fb923c;border:1px solid rgba(249,115,22,.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">5</div>
+            <div>
+              <div style="font-size:13px;font-weight:600">Streamed back with provenance</div>
+              <div style="font-size:12px;color:var(--text-muted)">answer + structured data + policy_events + follow-ups</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connector Health -->
+      <div class="card">
+        <div class="card-title">🔌 Connector Health</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface2);border-radius:8px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span class="chip pg" style="padding:2px 8px;font-size:10px">PG</span> PostgreSQL · sales_db</div>
+            <span class="connector-pill conn-live">● Live</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface2);border-radius:8px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span class="chip sql" style="padding:2px 8px;font-size:10px">SQL</span> SQL Server · erp_db</div>
+            <span class="connector-pill conn-live">● Live</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface2);border-radius:8px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span class="chip dynamo" style="padding:2px 8px;font-size:10px">DDB</span> DynamoDB · sessions</div>
+            <span class="connector-pill conn-live">● Live</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface2);border-radius:8px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span class="chip kafka" style="padding:2px 8px;font-size:10px">KFK</span> Kafka · orders-topic</div>
+            <span class="connector-pill conn-warn">◐ Lag 240ms</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface2);border-radius:8px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span class="chip pbi" style="padding:2px 8px;font-size:10px">PBI</span> Power BI · Finance WS</div>
+            <span class="connector-pill conn-live">● Live</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface2);border-radius:8px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span class="chip tableau" style="padding:2px 8px;font-size:10px">TBL</span> Tableau · Sales Site</div>
+            <span class="connector-pill conn-live">● Live</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface2);border-radius:8px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="padding:2px 8px;font-size:10px;border:1px solid rgba(52,168,83,.3);color:#4ade80;border-radius:4px;font-weight:600">ORA</span> Oracle · hr_db</div>
+            <span class="connector-pill conn-live">● Live</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MVP Modules Summary -->
+    <div style="margin-top:24px">
+      <div class="section-header"><h2>Application Modules</h2><p>Key components of the ConnectX portal — click any nav tab above to explore wireframes</p></div>
+      <div class="grid-3">
+        <div class="card" style="cursor:pointer;transition:all .2s" onclick="showPage('chat')" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:10px">💬</div>
+          <div style="font-weight:700;margin-bottom:6px">Chat Query Interface</div>
+          <div style="font-size:12px;color:var(--text-muted)">Natural language query, result table, policy events, follow-up suggestions, provenance panel</div>
+        </div>
+        <div class="card" style="cursor:pointer;transition:all .2s" onclick="showPage('catalog')" onmouseover="this.style.borderColor='var(--accent2)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:10px">📚</div>
+          <div style="font-weight:700;margin-bottom:6px">Data Catalog Browser</div>
+          <div style="font-size:12px;color:var(--text-muted)">Browse schemas, tables, columns across all connected sources with business glossary tagging</div>
+        </div>
+        <div class="card" style="cursor:pointer;transition:all .2s" onclick="showPage('reports')" onmouseover="this.style.borderColor='var(--yellow)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:10px">📊</div>
+          <div style="font-weight:700;margin-bottom:6px">Report Viewer</div>
+          <div style="font-size:12px;color:var(--text-muted)">Embedded Power BI and Tableau reports with AI-powered explain flow</div>
+        </div>
+        <div class="card" style="cursor:pointer;transition:all .2s" onclick="showPage('history')" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:10px">🕓</div>
+          <div style="font-weight:700;margin-bottom:6px">Query History</div>
+          <div style="font-size:12px;color:var(--text-muted)">Audit trail of every query with user, source, policy outcomes, and execution metadata</div>
+        </div>
+        <div class="card" style="cursor:pointer;transition:all .2s" onclick="showPage('admin')" onmouseover="this.style.borderColor='var(--orange)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:10px">⚙️</div>
+          <div style="font-weight:700;margin-bottom:6px">Admin Console</div>
+          <div style="font-size:12px;color:var(--text-muted)">Connector config, RBAC, policy rules, audit logs, health monitoring</div>
+        </div>
+        <div class="card" style="cursor:pointer;transition:all .2s" onclick="showPage('architecture')" onmouseover="this.style.borderColor='var(--accent2)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:10px">🏗</div>
+          <div style="font-weight:700;margin-bottom:6px">Architecture & Flow</div>
+          <div style="font-size:12px;color:var(--text-muted)">Full system architecture, request flow, component diagram, policy engine flow</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: CHAT QUERY INTERFACE
+══════════════════════════════════════════════ -->
+<div class="page" id="page-chat">
+  <div class="wireframe-note" style="margin:12px 16px 0"><strong>Wireframe:</strong> Chat Query Interface — the primary surface for natural language data queries across all connected providers.</div>
+  <div class="chat-layout">
+    <!-- Left Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="label">Conversations</div>
+        <div class="sidebar-item active">
+          <div class="sidebar-icon" style="background:var(--primary-glow);color:var(--primary)">💬</div>
+          <div><div style="font-size:13px;font-weight:500">APAC Revenue Q1</div><div style="font-size:10px;color:var(--text-muted)">2 mins ago · PostgreSQL</div></div>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon" style="background:rgba(245,158,11,.12);color:var(--yellow)">📊</div>
+          <div><div style="font-size:13px;font-weight:500">Finance Dashboard</div><div style="font-size:10px;color:var(--text-muted)">1hr ago · Power BI</div></div>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon" style="background:rgba(249,115,22,.12);color:#fb923c)">⚡</div>
+          <div><div style="font-size:13px;font-weight:500">Order Stream</div><div style="font-size:10px;color:var(--text-muted)">3hr ago · Kafka</div></div>
+        </div>
+        <div class="sidebar-item">
+          <div class="sidebar-icon" style="background:rgba(34,211,200,.12);color:var(--accent2)">🔍</div>
+          <div><div style="font-size:13px;font-weight:500">Customer Lookup</div><div style="font-size:10px;color:var(--text-muted)">Yesterday · DynamoDB</div></div>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="label">Quick Sources</div>
+        <div class="sidebar-item"><span style="font-size:11px;padding:2px 6px;border:1px solid rgba(52,168,83,.3);color:#4ade80;border-radius:4px;font-weight:600">PG</span> postgresql.sales</div>
+        <div class="sidebar-item"><span style="font-size:11px;padding:2px 6px;border:1px solid rgba(91,142,240,.3);color:var(--primary);border-radius:4px;font-weight:600">SQL</span> sqlserver.erp</div>
+        <div class="sidebar-item"><span style="font-size:11px;padding:2px 6px;border:1px solid rgba(240,180,41,.3);color:#fbbf24;border-radius:4px;font-weight:600">PBI</span> powerbi.finance</div>
+        <div class="sidebar-item"><span style="font-size:11px;padding:2px 6px;border:1px solid rgba(34,211,200,.3);color:#2dd4bf;border-radius:4px;font-weight:600">TBL</span> tableau.sales</div>
+      </div>
+    </div>
+
+    <!-- Chat Main -->
+    <div class="chat-main">
+      <div class="chat-header">
+        <div>
+          <div style="font-weight:600;font-size:14px">APAC Revenue Analysis</div>
+          <div style="font-size:11px;color:var(--text-muted)">Source: postgresql.sales · Session: sess_8f2a · Trace: trc_abc9</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <span class="connector-pill conn-live" style="font-size:11px">● PostgreSQL Live</span>
+          <button class="action-btn">Export</button>
+          <button class="action-btn">Share</button>
+        </div>
+      </div>
+
+      <div class="chat-messages">
+        <!-- User message -->
+        <div class="msg-user">
+          <div class="avatar avatar-user">AK</div>
+          <div class="bubble">
+            <div class="bubble-inner">Show top 5 products by revenue for last quarter in the APAC region</div>
+            <div class="bubble-meta">2:47 PM · Web</div>
+          </div>
+        </div>
+
+        <!-- AI response -->
+        <div class="msg-ai">
+          <div class="avatar avatar-ai">CX</div>
+          <div class="bubble" style="max-width:90%">
+            <div class="bubble-inner">
+              <div style="margin-bottom:8px;font-size:13px">Revenue increased <strong>8.2%</strong> quarter-over-quarter in APAC, led by Product A and Product C. Here are the top 5 by total revenue:</div>
+              <table class="result-table">
+                <thead>
+                  <tr><th>#</th><th>Product</th><th>Revenue (₹)</th><th>QoQ Growth</th><th>Region</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td style="color:var(--text-muted)">1</td><td>Product A</td><td style="color:var(--green)">₹12,00,000</td><td>+12.1%</td><td>APAC</td></tr>
+                  <tr><td style="color:var(--text-muted)">2</td><td>Product C</td><td style="color:var(--green)">₹9,80,000</td><td>+9.4%</td><td>APAC</td></tr>
+                  <tr><td style="color:var(--text-muted)">3</td><td>Product F</td><td style="color:var(--green)">₹8,20,000</td><td>+5.7%</td><td>APAC</td></tr>
+                  <tr><td style="color:var(--text-muted)">4</td><td>Product B</td><td style="color:var(--yellow)">₹7,60,000</td><td>+1.2%</td><td>APAC</td></tr>
+                  <tr><td style="color:var(--text-muted)">5</td><td>Product K</td><td style="color:var(--red)">₹6,40,000</td><td>−2.3%</td><td>APAC</td></tr>
+                </tbody>
+              </table>
+              <div class="policy-event">
+                ⚠️ Row limit 500 applied — full dataset has 1,247 rows. Request an export for full data.
+              </div>
+              <div class="follow-ups">
+                <div class="follow-chip">Break down by month</div>
+                <div class="follow-chip">Compare with previous year</div>
+                <div class="follow-chip">Show bottom performers</div>
+                <div class="follow-chip">Export full CSV</div>
+              </div>
+            </div>
+            <div class="bubble-meta">2:47 PM · postgresql · 342ms · qry_778</div>
+          </div>
+        </div>
+
+        <!-- User: unsafe query -->
+        <div class="msg-user">
+          <div class="avatar avatar-user">AK</div>
+          <div class="bubble">
+            <div class="bubble-inner">DELETE FROM sales WHERE region = 'APAC'</div>
+            <div class="bubble-meta">2:51 PM · Web</div>
+          </div>
+        </div>
+
+        <!-- AI: policy block -->
+        <div class="msg-ai">
+          <div class="avatar avatar-ai">CX</div>
+          <div class="bubble">
+            <div class="bubble-inner">
+              <div class="policy-event policy-block">
+                🚫 <strong>POLICY_BLOCKED</strong> — Write/destructive operations are not permitted. This gateway enforces read-only access for all data sources.
+              </div>
+              <div style="font-size:13px;margin-top:8px;color:var(--text-dim)">Your query was blocked by the sandbox policy before reaching the database. No data was modified.</div>
+            </div>
+            <div class="bubble-meta">2:51 PM · policy_engine · blocked</div>
+          </div>
+        </div>
+
+        <!-- Kafka stream message -->
+        <div class="msg-user">
+          <div class="avatar avatar-user">AK</div>
+          <div class="bubble">
+            <div class="bubble-inner">Show me the last 10 orders from the Kafka orders stream</div>
+            <div class="bubble-meta">2:55 PM · Web</div>
+          </div>
+        </div>
+        <div class="msg-ai">
+          <div class="avatar avatar-ai">CX</div>
+          <div class="bubble" style="max-width:90%">
+            <div class="bubble-inner">
+              <div style="margin-bottom:8px;font-size:13px">Fetched the last <strong>10 events</strong> from the <code style="background:var(--surface3);padding:1px 5px;border-radius:3px;font-size:11px">orders</code> topic (bounded window, 30s):</div>
+              <table class="result-table">
+                <thead><tr><th>Event Time</th><th>Order ID</th><th>Amount</th><th>Customer</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td style="font-size:11px;color:var(--text-muted)">14:54:58</td><td>ORD-9921</td><td>₹45,000</td><td>Cust-A</td><td><span style="color:var(--green)">paid</span></td></tr>
+                  <tr><td style="font-size:11px;color:var(--text-muted)">14:54:42</td><td>ORD-9920</td><td>₹1,20,500</td><td>Cust-B</td><td><span style="color:var(--yellow)">pending</span></td></tr>
+                  <tr><td style="font-size:11px;color:var(--text-muted)">14:54:31</td><td>ORD-9919</td><td>₹8,200</td><td>Cust-C</td><td><span style="color:var(--green)">paid</span></td></tr>
+                </tbody>
+              </table>
+              <div class="policy-event">ℹ️ Bounded window consumer — real-time subscription available via WebSocket in streaming mode.</div>
+            </div>
+            <div class="bubble-meta">2:55 PM · kafka · orders-topic · 180ms</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-bar">
+        <div class="input-row">
+          <span style="color:var(--text-muted);font-size:14px">⌨</span>
+          <input placeholder="Ask anything about your data — 'What were top customers last month?'" readonly>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span style="font-size:11px;color:var(--text-muted)">Source: postgresql.sales</span>
+            <button class="send-btn">↑</button>
+          </div>
+        </div>
+        <div class="input-hints">
+          <span class="hint-chip">📊 Switch to Power BI</span>
+          <span class="hint-chip">⚡ Kafka stream</span>
+          <span class="hint-chip">🔍 Explain this result</span>
+          <span class="hint-chip">📁 Save query</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Context Panel -->
+    <div class="context-panel">
+      <div class="context-section">
+        <div class="label">Provenance</div>
+        <div class="prov-row"><span class="prov-key">Provider</span><span class="prov-val">postgresql</span></div>
+        <div class="prov-row"><span class="prov-key">Connector</span><span class="prov-val">adapter.pg</span></div>
+        <div class="prov-row"><span class="prov-key">Query ID</span><span class="prov-val">qry_778</span></div>
+        <div class="prov-row"><span class="prov-key">Trace ID</span><span class="prov-val">trc_abc9</span></div>
+        <div class="prov-row"><span class="prov-key">Latency</span><span class="prov-val" style="color:var(--green)">342ms</span></div>
+        <div class="prov-row"><span class="prov-key">Rows</span><span class="prov-val">5 / 1,247</span></div>
+        <div class="prov-row"><span class="prov-key">Executed</span><span class="prov-val">14:47:03Z</span></div>
+      </div>
+      <div class="context-section">
+        <div class="label">Policy Profile</div>
+        <div class="prov-row"><span class="prov-key">Mode</span><span style="font-size:11px;padding:2px 8px;border-radius:4px;background:rgba(34,197,94,.12);color:var(--green)">read_only</span></div>
+        <div class="prov-row"><span class="prov-key">Row Limit</span><span class="prov-val">500</span></div>
+        <div class="prov-row"><span class="prov-key">Timeout</span><span class="prov-val">30s</span></div>
+        <div class="prov-row"><span class="prov-key">DML Blocked</span><span style="color:var(--red);font-size:11px">YES</span></div>
+      </div>
+      <div class="context-section">
+        <div class="label">Session</div>
+        <div class="prov-row"><span class="prov-key">User</span><span class="prov-val">u_101</span></div>
+        <div class="prov-row"><span class="prov-key">Tenant</span><span class="prov-val">tenant_42</span></div>
+        <div class="prov-row"><span class="prov-key">Channel</span><span class="prov-val">web</span></div>
+        <div class="prov-row"><span class="prov-key">Session</span><span class="prov-val">sess_8f2a</span></div>
+      </div>
+      <div class="context-section">
+        <div class="label">Common Tools Available</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+          <span style="padding:2px 8px;font-size:10px;border-radius:4px;background:var(--surface2);color:var(--text-dim);border:1px solid var(--border)">list_sources</span>
+          <span style="padding:2px 8px;font-size:10px;border-radius:4px;background:var(--surface2);color:var(--text-dim);border:1px solid var(--border)">discover_schema</span>
+          <span style="padding:2px 8px;font-size:10px;border-radius:4px;background:var(--primary-glow);color:var(--primary);border:1px solid rgba(91,142,240,.3)">run_query</span>
+          <span style="padding:2px 8px;font-size:10px;border-radius:4px;background:var(--surface2);color:var(--text-dim);border:1px solid var(--border)">stream_results</span>
+          <span style="padding:2px 8px;font-size:10px;border-radius:4px;background:var(--surface2);color:var(--text-dim);border:1px solid var(--border)">fetch_reports</span>
+          <span style="padding:2px 8px;font-size:10px;border-radius:4px;background:var(--surface2);color:var(--text-dim);border:1px solid var(--border)">explain_result</span>
+          <span style="padding:2px 8px;font-size:10px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green);border:1px solid rgba(34,197,94,.3)">health_check</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: DATA CATALOG
+══════════════════════════════════════════════ -->
+<div class="page" id="page-catalog">
+  <div class="wireframe-note" style="margin:12px 16px 0"><strong>Wireframe:</strong> Data Catalog Browser — auto-generated schema index across all connected sources with business glossary tagging.</div>
+  <div class="catalog-layout">
+    <div class="catalog-filters">
+      <input class="search-box" placeholder="🔍 Search tables, columns..." readonly>
+      <div class="filter-group">
+        <div class="filter-label">Source Type</div>
+        <label class="filter-item"><input type="checkbox" checked> PostgreSQL (3 sources)</label>
+        <label class="filter-item"><input type="checkbox" checked> SQL Server (1)</label>
+        <label class="filter-item"><input type="checkbox"> DynamoDB (2)</label>
+        <label class="filter-item"><input type="checkbox" checked> Kafka (1)</label>
+        <label class="filter-item"><input type="checkbox" checked> Power BI (1)</label>
+        <label class="filter-item"><input type="checkbox" checked> Tableau (1)</label>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Domain</div>
+        <label class="filter-item"><input type="checkbox" checked> Sales</label>
+        <label class="filter-item"><input type="checkbox" checked> Finance</label>
+        <label class="filter-item"><input type="checkbox"> HR</label>
+        <label class="filter-item"><input type="checkbox"> Operations</label>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Tags</div>
+        <label class="filter-item"><input type="checkbox"> PII Sensitive</label>
+        <label class="filter-item"><input type="checkbox"> Masked</label>
+        <label class="filter-item"><input type="checkbox" checked> Queryable</label>
+      </div>
+    </div>
+    <div class="catalog-main">
+      <div class="catalog-header-row">
+        <div>
+          <div style="font-size:18px;font-weight:700">Data Catalog</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:2px">47 tables · 312 columns · 7 sources</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="action-btn">Register Source</button>
+          <button class="action-btn">Refresh Schemas</button>
+        </div>
+      </div>
+
+      <!-- PostgreSQL Source -->
+      <div class="source-card">
+        <div class="source-card-header">
+          <div class="source-icon" style="background:rgba(52,168,83,.1);font-size:18px">🐘</div>
+          <div class="source-meta">
+            <div class="source-name">postgresql.sales_db</div>
+            <div class="source-type">PostgreSQL · adapter.postgresql · 12 tables · Last synced 5m ago</div>
+          </div>
+          <span class="connector-pill conn-live">● Live</span>
+          <span style="color:var(--text-muted);font-size:18px">▾</span>
+        </div>
+        <div class="source-card-body">
+          <div class="table-list">
+            <div class="table-row">
+              <div class="table-row-left">📋 <strong>orders</strong> <span class="col-count">· 24 cols</span></div>
+              <div style="display:flex;gap:6px"><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green)">queryable</span></div>
+            </div>
+            <div class="table-row">
+              <div class="table-row-left">📋 <strong>products</strong> <span class="col-count">· 18 cols</span></div>
+              <div style="display:flex;gap:6px"><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green)">queryable</span></div>
+            </div>
+            <div class="table-row">
+              <div class="table-row-left">📋 <strong>customers</strong> <span class="col-count">· 31 cols</span></div>
+              <div style="display:flex;gap:6px"><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green)">queryable</span><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,.1);color:var(--red)">PII</span></div>
+            </div>
+            <div class="table-row">
+              <div class="table-row-left">📋 <strong>revenue_summary</strong> <span class="col-count">· 9 cols</span></div>
+              <div style="display:flex;gap:6px"><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green)">queryable</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Power BI Source -->
+      <div class="source-card">
+        <div class="source-card-header">
+          <div class="source-icon" style="background:rgba(240,180,41,.1);font-size:18px">📊</div>
+          <div class="source-meta">
+            <div class="source-name">powerbi.finance_workspace</div>
+            <div class="source-type">Power BI · native connector · 8 reports · 3 datasets</div>
+          </div>
+          <span class="connector-pill conn-live">● Live</span>
+          <span style="color:var(--text-muted);font-size:18px">▾</span>
+        </div>
+        <div class="source-card-body">
+          <div class="table-list">
+            <div class="table-row"><div class="table-row-left">📄 <strong>Sales Performance Dashboard</strong></div><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(240,180,41,.1);color:#fbbf24">report</span></div>
+            <div class="table-row"><div class="table-row-left">📄 <strong>APAC Revenue Report</strong></div><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(240,180,41,.1);color:#fbbf24">report</span></div>
+            <div class="table-row"><div class="table-row-left">🗃 <strong>finance_dataset</strong> <span class="col-count">· 4 tables · DAX</span></div><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(124,92,252,.1);color:#a78bfa">dataset</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kafka Source -->
+      <div class="source-card">
+        <div class="source-card-header">
+          <div class="source-icon" style="background:rgba(249,115,22,.1);font-size:18px">⚡</div>
+          <div class="source-meta">
+            <div class="source-name">kafka.orders_cluster</div>
+            <div class="source-type">Kafka · bounded stream adapter · 3 topics</div>
+          </div>
+          <span class="connector-pill conn-warn">◐ Lag 240ms</span>
+          <span style="color:var(--text-muted);font-size:18px">▾</span>
+        </div>
+        <div class="source-card-body">
+          <div class="table-list">
+            <div class="table-row"><div class="table-row-left">📡 <strong>orders</strong> <span class="col-count">· event stream · 12 fields</span></div><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(249,115,22,.1);color:#fb923c">stream</span></div>
+            <div class="table-row"><div class="table-row-left">📡 <strong>inventory-updates</strong> <span class="col-count">· event stream · 8 fields</span></div><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(249,115,22,.1);color:#fb923c">stream</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: REPORTS
+══════════════════════════════════════════════ -->
+<div class="page" id="page-reports">
+  <div class="wireframe-note" style="margin:12px 16px 0"><strong>Wireframe:</strong> Report Viewer — embedded Power BI and Tableau reports with AI explain flow powered by LLM metadata extraction.</div>
+  <div class="report-layout">
+    <div class="report-list">
+      <div class="label" style="margin-bottom:10px">Power BI Reports</div>
+      <div class="report-item active">
+        <div class="report-name">Sales Performance Dashboard</div>
+        <div class="report-sub">Finance WS · 6 visuals</div>
+      </div>
+      <div class="report-item">
+        <div class="report-name">APAC Revenue Report</div>
+        <div class="report-sub">Finance WS · 4 visuals</div>
+      </div>
+      <div class="report-item">
+        <div class="report-name">Budget vs Actuals</div>
+        <div class="report-sub">Finance WS · 8 visuals</div>
+      </div>
+      <div class="label" style="margin:16px 0 10px">Tableau Workbooks</div>
+      <div class="report-item">
+        <div class="report-name">Customer Segmentation</div>
+        <div class="report-sub">Sales Site · 5 views</div>
+      </div>
+      <div class="report-item">
+        <div class="report-name">Regional Heatmap</div>
+        <div class="report-sub">Sales Site · 3 views</div>
+      </div>
+      <div class="report-item">
+        <div class="report-name">Product Mix Analysis</div>
+        <div class="report-sub">Sales Site · 4 views</div>
+      </div>
+    </div>
+
+    <div class="report-preview">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div>
+          <div style="font-size:16px;font-weight:700">Sales Performance Dashboard</div>
+          <div style="font-size:12px;color:var(--text-muted)">Power BI · Finance Workspace · Last refreshed 15m ago</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="action-btn">🤖 Explain with AI</button>
+          <button class="action-btn">⬇ Export</button>
+          <button class="action-btn">🔗 Open in Power BI</button>
+        </div>
+      </div>
+
+      <!-- Embedded report placeholder with simulated charts -->
+      <div class="embed-placeholder">
+        <div class="embed-titlebar">
+          <span style="font-size:13px;font-weight:600">Revenue vs Target — Q1 2026</span>
+          <span class="badge badge-blue">Power BI Embedded</span>
+        </div>
+        <div style="padding:20px;background:var(--surface2)">
+          <div style="display:flex;gap:24px;margin-bottom:16px">
+            <div style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px">
+              <div style="font-size:11px;color:var(--text-muted)">Total Revenue</div>
+              <div style="font-size:24px;font-weight:800;color:var(--green)">₹4.8Cr</div>
+              <div style="font-size:11px;color:var(--green)">↑ 8.2% vs Q4</div>
+            </div>
+            <div style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px">
+              <div style="font-size:11px;color:var(--text-muted)">Target Achievement</div>
+              <div style="font-size:24px;font-weight:800;color:var(--yellow)">94.2%</div>
+              <div style="font-size:11px;color:var(--yellow)">5.8% below target</div>
+            </div>
+            <div style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px">
+              <div style="font-size:11px;color:var(--text-muted)">APAC Share</div>
+              <div style="font-size:24px;font-weight:800;color:var(--primary)">38%</div>
+              <div style="font-size:11px;color:var(--primary)">↑ 3pts YoY</div>
+            </div>
+          </div>
+          <!-- Simulated bar chart -->
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px">
+            <div style="font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:12px">Monthly Revenue vs Target</div>
+            <div style="display:flex;gap:8px;align-items:flex-end;height:100px">
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+                <div style="width:100%;background:var(--primary);border-radius:3px 3px 0 0;height:70px;opacity:.8"></div>
+                <div style="width:100%;background:rgba(239,68,68,.3);border-radius:3px 3px 0 0;height:80px;margin-top:-70px;border:2px dashed var(--red);background:transparent"></div>
+                <div style="font-size:10px;color:var(--text-muted)">Jan</div>
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+                <div style="width:100%;background:var(--primary);border-radius:3px 3px 0 0;height:85px;opacity:.85"></div>
+                <div style="font-size:10px;color:var(--text-muted)">Feb</div>
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+                <div style="width:100%;background:var(--green);border-radius:3px 3px 0 0;height:95px"></div>
+                <div style="font-size:10px;color:var(--text-muted)">Mar</div>
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+                <div style="width:100%;background:var(--yellow);border-radius:3px 3px 0 0;height:60px;opacity:.7"></div>
+                <div style="font-size:10px;color:var(--text-muted)">Apr</div>
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+                <div style="width:100%;background:var(--primary);border-radius:3px 3px 0 0;height:78px;opacity:.8"></div>
+                <div style="font-size:10px;color:var(--text-muted)">May</div>
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+                <div style="width:100%;background:var(--accent);border-radius:3px 3px 0 0;height:90px"></div>
+                <div style="font-size:10px;color:var(--text-muted)">Jun</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Explain Panel -->
+    <div class="explain-panel">
+      <div class="label" style="margin-bottom:12px">🤖 AI Explanation</div>
+      <div class="explain-block">
+        <div class="tag">Overview</div>
+        This dashboard shows monthly revenue versus target for Q1 2026 across all APAC regions. Data is sourced from the <code style="font-size:10px;background:var(--surface3);padding:1px 4px;border-radius:3px">finance_dataset</code> Power BI dataset.
+      </div>
+      <div class="explain-block">
+        <div class="tag">Key Insight</div>
+        <strong style="color:var(--red)">March and June</strong> exceeded targets. January and April fell below 90% of target — the red dashed border indicates months below threshold. Overall Q1 achievement is 94.2%.
+      </div>
+      <div class="explain-block">
+        <div class="tag">DAX Measure</div>
+        <code style="font-size:11px;color:var(--accent2)">Revenue Achievement % = DIVIDE([Total Revenue], [Target Revenue])</code>
+      </div>
+      <div class="explain-block">
+        <div class="tag">Data Lineage</div>
+        Underlying table: <code style="font-size:10px;background:var(--surface3);padding:1px 4px;border-radius:3px">fact_sales</code> → DAX model → Power BI dataset → this report visual
+      </div>
+      <div style="margin-top:12px">
+        <div class="label" style="margin-bottom:8px">Follow-up Questions</div>
+        <div class="follow-chip" style="margin-bottom:5px;display:block">Why did April underperform?</div>
+        <div class="follow-chip" style="margin-bottom:5px;display:block">Break down by product category</div>
+        <div class="follow-chip" style="margin-bottom:5px;display:block">Compare with Tableau dashboard</div>
+      </div>
+      <div style="margin-top:16px">
+        <div class="label" style="margin-bottom:8px">Provenance</div>
+        <div class="prov-row"><span class="prov-key">Source</span><span class="prov-val">powerbi.finance</span></div>
+        <div class="prov-row"><span class="prov-key">Connector</span><span class="prov-val">native.powerbi</span></div>
+        <div class="prov-row"><span class="prov-key">Fetched via</span><span class="prov-val">REST API</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: QUERY HISTORY
+══════════════════════════════════════════════ -->
+<div class="page" id="page-history">
+  <div class="wireframe-note" style="margin:12px 16px 0"><strong>Wireframe:</strong> Query History — compliance-ready audit trail of every query with full provenance and policy decision logging.</div>
+  <div class="history-page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div><h2 style="font-size:20px;font-weight:700">Query History</h2><p style="font-size:13px;color:var(--text-muted)">1,248 queries today · 23 policy blocks</p></div>
+      <div style="display:flex;gap:8px"><button class="action-btn">Export Audit CSV</button><button class="action-btn">Download JSON</button></div>
+    </div>
+    <div class="history-filters">
+      <button class="filter-btn active">All</button>
+      <button class="filter-btn">SQL</button>
+      <button class="filter-btn">Kafka</button>
+      <button class="filter-btn">Power BI</button>
+      <button class="filter-btn">Tableau</button>
+      <button class="filter-btn" style="border-color:rgba(239,68,68,.3);color:var(--red)">🚫 Blocked</button>
+      <input class="search-box" style="flex:1;margin-bottom:0;padding:7px 12px" placeholder="🔍 Search queries..." readonly>
+    </div>
+    <table class="history-table" style="margin-top:16px">
+      <thead>
+        <tr>
+          <th>Time</th><th>User</th><th>Source</th><th>Prompt / Query</th><th>Rows</th><th>Latency</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">14:47:03Z</td>
+          <td style="color:var(--primary)">u_101</td>
+          <td><span class="chip pg" style="font-size:10px;padding:2px 6px">PG</span> sales_db</td>
+          <td><div style="font-size:13px;margin-bottom:3px">Show top 5 products by revenue APAC</div><div class="query-text">SELECT product_name, SUM(revenue)... WHERE region='APAC'</div><div class="duration-bar" style="width:80%"></div></td>
+          <td>5 / 1,247</td>
+          <td style="color:var(--green)">342ms</td>
+          <td><span class="badge badge-green">SUCCESS</span></td>
+          <td><button class="action-btn">Replay</button></td>
+        </tr>
+        <tr>
+          <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">14:51:20Z</td>
+          <td style="color:var(--primary)">u_101</td>
+          <td><span class="chip pg" style="font-size:10px;padding:2px 6px">PG</span> sales_db</td>
+          <td><div style="font-size:13px;margin-bottom:3px">DELETE FROM sales WHERE region='APAC'</div><div class="query-text">DELETE FROM sales WHERE region = 'APAC'</div><div class="duration-bar" style="width:5%;background:var(--red)"></div></td>
+          <td>—</td>
+          <td style="color:var(--text-muted)">8ms</td>
+          <td><span style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25)">BLOCKED</span></td>
+          <td><button class="action-btn btn-danger">Report</button></td>
+        </tr>
+        <tr>
+          <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">14:55:01Z</td>
+          <td style="color:var(--primary)">u_101</td>
+          <td><span class="chip kafka" style="font-size:10px;padding:2px 6px">KFK</span> orders</td>
+          <td><div style="font-size:13px;margin-bottom:3px">Show last 10 orders from Kafka stream</div><div class="query-text">subscribe_stream(topic='orders', limit=10, window=30s)</div><div class="duration-bar" style="width:40%;background:var(--accent3)"></div></td>
+          <td>10</td>
+          <td style="color:var(--green)">180ms</td>
+          <td><span class="badge badge-green">SUCCESS</span></td>
+          <td><button class="action-btn">Replay</button></td>
+        </tr>
+        <tr>
+          <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">15:02:14Z</td>
+          <td style="color:var(--accent)">u_205</td>
+          <td><span class="chip pbi" style="font-size:10px;padding:2px 6px">PBI</span> Finance WS</td>
+          <td><div style="font-size:13px;margin-bottom:3px">Explain Sales Performance Dashboard</div><div class="query-text">fetch_reports + explain_result → LLM metadata extraction</div><div class="duration-bar" style="width:100%;background:var(--yellow)"></div></td>
+          <td>1 report</td>
+          <td style="color:var(--yellow)">1,240ms</td>
+          <td><span class="badge badge-green">SUCCESS</span></td>
+          <td><button class="action-btn">Replay</button></td>
+        </tr>
+        <tr>
+          <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">15:08:45Z</td>
+          <td style="color:var(--accent)">u_205</td>
+          <td><span class="chip tableau" style="font-size:10px;padding:2px 6px">TBL</span> Sales Site</td>
+          <td><div style="font-size:13px;margin-bottom:3px">Customer segmentation breakdown</div><div class="query-text">list_workbooks + run_query on customer_segments view</div><div class="duration-bar" style="width:55%;background:var(--accent2)"></div></td>
+          <td>48</td>
+          <td style="color:var(--green)">620ms</td>
+          <td><span class="badge badge-green">SUCCESS</span></td>
+          <td><button class="action-btn">Replay</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: ADMIN CONSOLE
+══════════════════════════════════════════════ -->
+<div class="page" id="page-admin">
+  <div class="wireframe-note" style="margin:12px 16px 0"><strong>Wireframe:</strong> Admin Console — manage connectors, RBAC, policy rules, and monitor operational health.</div>
+  <div class="admin-layout">
+    <div class="admin-sidebar">
+      <div class="admin-menu-item active">🔌 Connectors</div>
+      <div class="admin-menu-item">🔐 RBAC & Access</div>
+      <div class="admin-menu-item">🛡 Policy Rules</div>
+      <div class="admin-menu-item">📋 Audit Logs</div>
+      <div class="admin-menu-item">📈 Observability</div>
+      <div class="admin-menu-item">🔑 Secrets</div>
+      <div class="admin-menu-item">⚙️ Settings</div>
+    </div>
+    <div class="admin-content">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <div><h2 style="font-size:18px;font-weight:700">Connector Management</h2><p style="font-size:13px;color:var(--text-muted)">7 connectors registered · 6 live · 1 degraded</p></div>
+        <button class="action-btn" style="background:var(--primary);color:#fff;border-color:var(--primary);padding:8px 18px">+ Add Connector</button>
+      </div>
+      <table class="connector-table">
+        <thead>
+          <tr><th>Connector</th><th>Type</th><th>Status</th><th>Latency</th><th>Queries/hr</th><th>Policy</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>postgresql.sales_db</strong><br><span style="font-size:11px;color:var(--text-muted)">adapter.postgresql · SQLAlchemy</span></td>
+            <td><span class="chip pg" style="font-size:10px;padding:2px 6px">PostgreSQL</span></td>
+            <td><span class="status-dot dot-green"></span>Live</td>
+            <td style="color:var(--green)">120ms</td>
+            <td>486</td>
+            <td><span style="font-size:11px;color:var(--green)">read_only</span></td>
+            <td><button class="action-btn">Edit</button> <button class="action-btn">Test</button></td>
+          </tr>
+          <tr>
+            <td><strong>sqlserver.erp_db</strong><br><span style="font-size:11px;color:var(--text-muted)">adapter.sqlserver · SQLAlchemy</span></td>
+            <td><span class="chip sql" style="font-size:10px;padding:2px 6px">SQL Server</span></td>
+            <td><span class="status-dot dot-green"></span>Live</td>
+            <td style="color:var(--green)">210ms</td>
+            <td>124</td>
+            <td><span style="font-size:11px;color:var(--green)">read_only</span></td>
+            <td><button class="action-btn">Edit</button> <button class="action-btn">Test</button></td>
+          </tr>
+          <tr>
+            <td><strong>kafka.orders_cluster</strong><br><span style="font-size:11px;color:var(--text-muted)">adapter.kafka · kafka-python</span></td>
+            <td><span class="chip kafka" style="font-size:10px;padding:2px 6px">Kafka</span></td>
+            <td><span class="status-dot dot-yellow"></span>Degraded</td>
+            <td style="color:var(--yellow)">240ms lag</td>
+            <td>38</td>
+            <td><span style="font-size:11px;color:var(--green)">bounded_window</span></td>
+            <td><button class="action-btn">Edit</button> <button class="action-btn btn-danger">Alert</button></td>
+          </tr>
+          <tr>
+            <td><strong>dynamodb.sessions</strong><br><span style="font-size:11px;color:var(--text-muted)">adapter.dynamodb · boto3</span></td>
+            <td><span class="chip dynamo" style="font-size:10px;padding:2px 6px">DynamoDB</span></td>
+            <td><span class="status-dot dot-green"></span>Live</td>
+            <td style="color:var(--green)">95ms</td>
+            <td>67</td>
+            <td><span style="font-size:11px;color:var(--green)">read_only</span></td>
+            <td><button class="action-btn">Edit</button> <button class="action-btn">Test</button></td>
+          </tr>
+          <tr>
+            <td><strong>powerbi.finance_ws</strong><br><span style="font-size:11px;color:var(--text-muted)">native.powerbi · REST API</span></td>
+            <td><span class="chip pbi" style="font-size:10px;padding:2px 6px">Power BI</span></td>
+            <td><span class="status-dot dot-green"></span>Live</td>
+            <td style="color:var(--yellow)">850ms</td>
+            <td>29</td>
+            <td><span style="font-size:11px;color:var(--green)">fetch_only</span></td>
+            <td><button class="action-btn">Edit</button> <button class="action-btn">Test</button></td>
+          </tr>
+          <tr>
+            <td><strong>tableau.sales_site</strong><br><span style="font-size:11px;color:var(--text-muted)">native.tableau · REST + Metadata API</span></td>
+            <td><span class="chip tableau" style="font-size:10px;padding:2px 6px">Tableau</span></td>
+            <td><span class="status-dot dot-green"></span>Live</td>
+            <td style="color:var(--green)">420ms</td>
+            <td>22</td>
+            <td><span style="font-size:11px;color:var(--green)">fetch_only</span></td>
+            <td><button class="action-btn">Edit</button> <button class="action-btn">Test</button></td>
+          </tr>
+          <tr>
+            <td><strong>oracle.hr_db</strong><br><span style="font-size:11px;color:var(--text-muted)">adapter.oracle · SQLAlchemy</span></td>
+            <td><span style="font-size:10px;padding:2px 6px;border:1px solid rgba(52,168,83,.3);color:#4ade80;border-radius:4px;font-weight:600">Oracle</span></td>
+            <td><span class="status-dot dot-green"></span>Live</td>
+            <td style="color:var(--green)">180ms</td>
+            <td>14</td>
+            <td><span style="font-size:11px;color:var(--green)">read_only</span></td>
+            <td><button class="action-btn">Edit</button> <button class="action-btn">Test</button></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:32px">
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:16px">Recent Audit Events</h3>
+        <div class="audit-row">
+          <span class="audit-time">14:51:20Z</span>
+          <span class="audit-user">u_101</span>
+          <span class="audit-query">DELETE FROM sales WHERE region='APAC'</span>
+          <span class="audit-badge"><span style="padding:2px 8px;font-size:10px;border-radius:4px;background:rgba(239,68,68,.12);color:var(--red)">POLICY_BLOCKED</span></span>
+        </div>
+        <div class="audit-row">
+          <span class="audit-time">14:47:03Z</span>
+          <span class="audit-user">u_101</span>
+          <span class="audit-query">SELECT product_name, SUM(revenue) FROM orders WHERE region='APAC' GROUP BY...</span>
+          <span class="audit-badge"><span style="padding:2px 8px;font-size:10px;border-radius:4px;background:rgba(34,197,94,.12);color:var(--green)">SUCCESS</span></span>
+        </div>
+        <div class="audit-row">
+          <span class="audit-time">14:30:15Z</span>
+          <span class="audit-user">u_302</span>
+          <span class="audit-query">TRUNCATE TABLE customers</span>
+          <span class="audit-badge"><span style="padding:2px 8px;font-size:10px;border-radius:4px;background:rgba(239,68,68,.12);color:var(--red)">POLICY_BLOCKED</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: ARCHITECTURE & FLOW
+══════════════════════════════════════════════ -->
+<div class="page" id="page-architecture">
+<div class="arch-page">
+
+  <div style="text-align:center;margin-bottom:48px;padding-top:16px">
+    <div class="hero-tag">System Design</div>
+    <h2 style="font-size:32px;font-weight:800;margin-bottom:10px">Architecture & Flow Diagrams</h2>
+    <p style="color:var(--text-dim);max-width:600px;margin:0 auto">Complete system design for the MCP Connector Suite — from user input to data provider response, with governance at every layer.</p>
+  </div>
+
+  <!-- ═══ DIAGRAM 1: High-Level Layered Architecture ═══ -->
+  <div class="arch-section">
+    <h3>1. Layered System Architecture</h3>
+    <p>Five distinct layers with clear responsibilities — client isolation, orchestration, governance, provider adaption, and observability.</p>
+    <div class="layer-diagram">
+      <div class="layer" style="background:rgba(91,142,240,.04)">
+        <div class="layer-label" style="color:var(--primary)">① Client Layer</div>
+        <div class="layer-nodes">
+          <span class="layer-node l-client">Android App</span>
+          <span class="layer-node l-client">Web App (React)</span>
+          <span style="font-size:12px;color:var(--text-muted);align-self:center;margin-left:8px">→ NL Prompt + session_id + ui_channel</span>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:18px;color:var(--text-muted);padding:4px">↕</div>
+      <div class="layer" style="background:rgba(124,92,252,.04)">
+        <div class="layer-label" style="color:#a78bfa">② Basemind Orchestration Layer</div>
+        <div class="layer-nodes">
+          <span class="layer-node l-basemind">Basemind API</span>
+          <span class="layer-node l-basemind">Session & Identity</span>
+          <span class="layer-node l-basemind">Prompt Orchestration</span>
+          <span class="layer-node l-basemind">Policy Profile Enrichment</span>
+          <span style="font-size:12px;color:var(--text-muted);align-self:center;margin-left:8px">→ adds user_id, tenant_id, trace_id, policy_profile</span>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:18px;color:var(--text-muted);padding:4px">↕</div>
+      <div class="layer" style="background:rgba(34,211,200,.04)">
+        <div class="layer-label" style="color:var(--accent2)">③ MCP Gateway Layer (Your Build)</div>
+        <div class="layer-nodes">
+          <span class="layer-node l-gateway">Common Tool Contract</span>
+          <span class="layer-node l-gateway">Policy Engine</span>
+          <span class="layer-node l-gateway">Capability Router</span>
+          <span class="layer-node l-gateway">Response Normalizer</span>
+          <span class="layer-node l-gateway">Schema Registry</span>
+          <span class="layer-node l-gateway">Audit Logger</span>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:18px;color:var(--text-muted);padding:4px">↕</div>
+      <div class="layer" style="background:rgba(34,197,94,.03)">
+        <div class="layer-label" style="color:var(--green)">④ Provider Layer</div>
+        <div class="layer-nodes">
+          <span class="layer-node l-adapter">PG Adapter</span>
+          <span class="layer-node l-adapter">SQL Server Adapter</span>
+          <span class="layer-node l-adapter">Oracle Adapter</span>
+          <span class="layer-node l-adapter">DynamoDB Adapter</span>
+          <span class="layer-node l-adapter">Kafka Adapter</span>
+          <span class="layer-node l-bi">Power BI Native</span>
+          <span class="layer-node l-bi">Tableau Native</span>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:18px;color:var(--text-muted);padding:4px">↕</div>
+      <div class="layer" style="background:rgba(249,115,22,.03)">
+        <div class="layer-label" style="color:#fb923c">⑤ Observability Layer</div>
+        <div class="layer-nodes">
+          <span class="layer-node l-obs">Audit Logs</span>
+          <span class="layer-node l-obs">Request Tracing</span>
+          <span class="layer-node l-obs">Health Checks</span>
+          <span class="layer-node l-obs">Latency Metrics</span>
+          <span class="layer-node l-obs">Error Metrics</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DIAGRAM 2: End-to-End Request Flow ═══ -->
+  <div class="arch-section">
+    <h3>2. End-to-End Request Flow</h3>
+    <p>Complete lifecycle of a natural language query — from user input to normalized data response streamed back to client.</p>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px">
+      <!-- Step-by-step vertical flow -->
+      <div style="display:flex;gap:32px">
+        <!-- Flow steps -->
+        <div style="flex:1">
+          <div style="display:flex;flex-direction:column;gap:0;align-items:stretch">
+
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <div style="display:flex;flex-direction:column;align-items:center">
+                <div style="width:36px;height:36px;border-radius:50%;background:var(--primary-glow);color:var(--primary);border:1.5px solid var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">1</div>
+                <div style="width:2px;flex:1;background:var(--border);margin:4px 0;min-height:40px"></div>
+              </div>
+              <div style="padding-bottom:24px;flex:1">
+                <div style="font-weight:700;font-size:14px;margin-bottom:4px">User Submits Prompt</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Android or Web app sends request with natural language + context</div>
+                <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;font-family:monospace;font-size:11px;color:var(--accent2)">POST /v1/ai/query<br>{ user_prompt, context, session_id, ui_channel }</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <div style="display:flex;flex-direction:column;align-items:center">
+                <div style="width:36px;height:36px;border-radius:50%;background:rgba(124,92,252,.15);color:#a78bfa;border:1.5px solid rgba(124,92,252,.5);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">2</div>
+                <div style="width:2px;flex:1;background:var(--border);margin:4px 0;min-height:40px"></div>
+              </div>
+              <div style="padding-bottom:24px;flex:1">
+                <div style="font-weight:700;font-size:14px;margin-bottom:4px">Basemind Enriches Request</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Adds identity, tenant boundaries, policy profile, and trace ID</div>
+                <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;font-family:monospace;font-size:11px;color:#a78bfa">+ user_id, tenant_id, policy_profile<br>+ allowed_sources, trace_id</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <div style="display:flex;flex-direction:column;align-items:center">
+                <div style="width:36px;height:36px;border-radius:50%;background:rgba(34,211,200,.12);color:var(--accent2);border:1.5px solid rgba(34,211,200,.4);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">3</div>
+                <div style="width:2px;flex:1;background:var(--border);margin:4px 0;min-height:40px"></div>
+              </div>
+              <div style="padding-bottom:24px;flex:1">
+                <div style="font-weight:700;font-size:14px;margin-bottom:4px">Gateway Validates via Policy Engine</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Pre-execution safety checks — read-only enforcement, blocklist, timeouts</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <span style="padding:3px 8px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green);font-size:11px;border:1px solid rgba(34,197,94,.3)">✓ read_only check</span>
+                  <span style="padding:3px 8px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green);font-size:11px;border:1px solid rgba(34,197,94,.3)">✓ allowlist check</span>
+                  <span style="padding:3px 8px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green);font-size:11px;border:1px solid rgba(34,197,94,.3)">✓ source permitted</span>
+                  <span style="padding:3px 8px;border-radius:4px;background:rgba(239,68,68,.1);color:var(--red);font-size:11px;border:1px solid rgba(239,68,68,.3)">✗ DML → BLOCKED</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <div style="display:flex;flex-direction:column;align-items:center">
+                <div style="width:36px;height:36px;border-radius:50%;background:rgba(34,197,94,.12);color:var(--green);border:1.5px solid rgba(34,197,94,.4);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">4</div>
+                <div style="width:2px;flex:1;background:var(--border);margin:4px 0;min-height:40px"></div>
+              </div>
+              <div style="padding-bottom:24px;flex:1">
+                <div style="font-weight:700;font-size:14px;margin-bottom:4px">Routed to Provider Adapter / Connector</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Capability router selects adapter, executes query/stream/fetch</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+                  <div style="background:var(--surface2);border:1px solid rgba(52,168,83,.3);border-radius:6px;padding:6px 10px;font-size:11px"><span style="color:#4ade80;font-weight:700">SQL</span> → SQLAlchemy</div>
+                  <div style="background:var(--surface2);border:1px solid rgba(249,115,22,.3);border-radius:6px;padding:6px 10px;font-size:11px"><span style="color:#fb923c;font-weight:700">Kafka</span> → kafka-python</div>
+                  <div style="background:var(--surface2);border:1px solid rgba(240,180,41,.3);border-radius:6px;padding:6px 10px;font-size:11px"><span style="color:#fbbf24;font-weight:700">PBI</span> → REST API</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <div style="display:flex;flex-direction:column;align-items:center">
+                <div style="width:36px;height:36px;border-radius:50%;background:rgba(245,158,11,.12);color:var(--yellow);border:1.5px solid rgba(245,158,11,.4);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">5</div>
+                <div style="width:2px;flex:1;background:var(--border);margin:4px 0;min-height:40px"></div>
+              </div>
+              <div style="padding-bottom:24px;flex:1">
+                <div style="font-weight:700;font-size:14px;margin-bottom:4px">Response Normalized to Common Schema</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">All providers output the same envelope — table, cards, or event stream</div>
+                <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;font-family:monospace;font-size:10px;color:var(--text-dim)">{ answer_summary, structured_result,<br>&nbsp;&nbsp;provenance, policy_events, follow_ups }</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <div style="display:flex;flex-direction:column;align-items:center">
+                <div style="width:36px;height:36px;border-radius:50%;background:rgba(91,142,240,.15);color:var(--primary);border:1.5px solid rgba(91,142,240,.5);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">6</div>
+              </div>
+              <div style="flex:1">
+                <div style="font-weight:700;font-size:14px;margin-bottom:4px">Streamed Back to Android & Web</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">SSE / WebSocket progressive response — same schema on both platforms</div>
+                <div style="display:flex;gap:8px">
+                  <div style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;font-size:12px">📱 Android App<br><span style="color:var(--green);font-size:11px">same output</span></div>
+                  <div style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;font-size:12px">🌐 Web App<br><span style="color:var(--green);font-size:11px">same output</span></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Side: Observability tracking -->
+        <div style="width:220px;flex-shrink:0">
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;position:sticky;top:20px">
+            <div class="label" style="margin-bottom:10px">Cross-cutting: Observability</div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
+              <div style="display:flex;align-items:center;gap:6px;color:var(--text-muted)"><span style="color:#fb923c">⚡</span> trace_id propagated</div>
+              <div style="display:flex;align-items:center;gap:6px;color:var(--text-muted)"><span style="color:#fb923c">⚡</span> audit log every request</div>
+              <div style="display:flex;align-items:center;gap:6px;color:var(--text-muted)"><span style="color:#fb923c">⚡</span> latency tracked/step</div>
+              <div style="display:flex;align-items:center;gap:6px;color:var(--text-muted)"><span style="color:#fb923c">⚡</span> policy decisions logged</div>
+              <div style="display:flex;align-items:center;gap:6px;color:var(--text-muted)"><span style="color:#fb923c">⚡</span> connector health checks</div>
+            </div>
+            <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+              <div class="label" style="margin-bottom:8px">Error Taxonomy</div>
+              <div style="display:flex;flex-direction:column;gap:4px;font-size:11px">
+                <div style="padding:3px 6px;background:rgba(239,68,68,.1);color:var(--red);border-radius:4px">POLICY_BLOCKED</div>
+                <div style="padding:3px 6px;background:rgba(239,68,68,.1);color:var(--red);border-radius:4px">SOURCE_UNAVAILABLE</div>
+                <div style="padding:3px 6px;background:rgba(239,68,68,.1);color:var(--red);border-radius:4px">AUTH_DENIED</div>
+                <div style="padding:3px 6px;background:rgba(245,158,11,.1);color:var(--yellow);border-radius:4px">QUERY_TIMEOUT</div>
+                <div style="padding:3px 6px;background:rgba(245,158,11,.1);color:var(--yellow);border-radius:4px">RESULT_TRUNCATED</div>
+                <div style="padding:3px 6px;background:rgba(245,158,11,.1);color:var(--yellow);border-radius:4px">VALIDATION_FAILED</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DIAGRAM 3: Component Architecture ═══ -->
+  <div class="arch-section">
+    <h3>3. MCP Gateway — Component Breakdown</h3>
+    <p>Internal components of the MCP Gateway — the core build for this hackathon submission.</p>
+    <div class="component-grid">
+      <div class="component-card" style="border-color:rgba(34,211,200,.3)">
+        <h4><span style="font-size:18px">📋</span> Common Tool Contract</h4>
+        <ul>
+          <li>list_sources — enumerate providers</li>
+          <li>discover_schema — schema + metadata</li>
+          <li>run_query — read-only query exec</li>
+          <li>stream_results — bounded events</li>
+          <li>fetch_reports — BI report fetch</li>
+          <li>explain_result — LLM explanation</li>
+          <li>health_check — connector liveness</li>
+        </ul>
+      </div>
+      <div class="component-card" style="border-color:rgba(239,68,68,.3)">
+        <h4><span style="font-size:18px">🛡</span> Policy Engine</h4>
+        <ul>
+          <li>Read-only SQL validation</li>
+          <li>Statement allowlist / denylist</li>
+          <li>Row limit enforcement (500 default)</li>
+          <li>Timeout guardrails (30s default)</li>
+          <li>Source allowlist by policy_profile</li>
+          <li>Structured POLICY_BLOCKED errors</li>
+        </ul>
+      </div>
+      <div class="component-card" style="border-color:rgba(91,142,240,.3)">
+        <h4><span style="font-size:18px">🔀</span> Capability Router</h4>
+        <ul>
+          <li>Provider capability matrix</li>
+          <li>Tool-to-adapter mapping</li>
+          <li>Provider extension namespaces</li>
+          <li>Fallback chain on failure</li>
+          <li>Multi-source federation (Phase 3)</li>
+        </ul>
+      </div>
+      <div class="component-card" style="border-color:rgba(34,197,94,.3)">
+        <h4><span style="font-size:18px">🔌</span> Adapter Layer (Existing MCPs)</h4>
+        <ul>
+          <li>PostgreSQL → SQLAlchemy wrapper</li>
+          <li>SQL Server → SQLAlchemy wrapper</li>
+          <li>Oracle → SQLAlchemy wrapper</li>
+          <li>DynamoDB → boto3 SDK adapter</li>
+          <li>Kafka → kafka-python bounded window</li>
+          <li>Pluggable interface for new providers</li>
+        </ul>
+      </div>
+      <div class="component-card" style="border-color:rgba(245,158,11,.3)">
+        <h4><span style="font-size:18px">📊</span> Native BI Connectors</h4>
+        <ul>
+          <li>Power BI REST API integration</li>
+          <li>PBI: workspaces, datasets, reports</li>
+          <li>PBI: DAX measure extraction</li>
+          <li>Tableau REST + Metadata API</li>
+          <li>Tableau: projects, workbooks, views</li>
+          <li>Explain flow → LLM metadata pass</li>
+        </ul>
+      </div>
+      <div class="component-card" style="border-color:rgba(249,115,22,.3)">
+        <h4><span style="font-size:18px">📈</span> Response Normalizer</h4>
+        <ul>
+          <li>Unified response envelope</li>
+          <li>Tabular, document, event types</li>
+          <li>Provenance injection on every response</li>
+          <li>Policy events collection</li>
+          <li>Follow-up suggestion generation</li>
+          <li>SSE streaming for progressive output</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DIAGRAM 4: Policy Engine Flow ═══ -->
+  <div class="arch-section">
+    <h3>4. Policy Engine — Decision Flow</h3>
+    <p>Every request passes through the policy engine before reaching any data provider. This ensures governance by default.</p>
+    <div class="grid-2" style="gap:24px;align-items:start">
+      <div class="policy-flow">
+        <div class="policy-step">
+          <div class="policy-step-num">1</div>
+          <div class="policy-step-content">
+            <div class="policy-step-title">Source Allowlist Check</div>
+            <div class="policy-step-desc">Is the requested source in allowed_sources for this tenant's policy_profile?</div>
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green)">PASS → continue</span>
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,.1);color:var(--red)">FAIL → SOURCE_UNAVAILABLE</span>
+            </div>
+          </div>
+        </div>
+        <div class="policy-step">
+          <div class="policy-step-num">2</div>
+          <div class="policy-step-content">
+            <div class="policy-step-title">Statement Type Validation</div>
+            <div class="policy-step-desc">Parse SQL AST. Allow SELECT only. Block INSERT, UPDATE, DELETE, DROP, TRUNCATE, EXEC.</div>
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green)">SELECT → continue</span>
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,.1);color:var(--red)">DML → POLICY_BLOCKED</span>
+            </div>
+          </div>
+        </div>
+        <div class="policy-step">
+          <div class="policy-step-num">3</div>
+          <div class="policy-step-content">
+            <div class="policy-step-title">Statement Blocklist Check</div>
+            <div class="policy-step-desc">Pattern match against configured denylist (e.g. system tables, internal schemas, cross-join without filter).</div>
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green)">CLEAR → continue</span>
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,.1);color:var(--red)">MATCH → VALIDATION_FAILED</span>
+            </div>
+          </div>
+        </div>
+        <div class="policy-step">
+          <div class="policy-step-num">4</div>
+          <div class="policy-step-content">
+            <div class="policy-step-title">Row Limit Application</div>
+            <div class="policy-step-desc">Inject LIMIT clause if not present. Cap at policy max (default 500 rows). Add RESULT_TRUNCATED event.</div>
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(245,158,11,.1);color:var(--yellow)">APPLIED → policy_event logged</span>
+            </div>
+          </div>
+        </div>
+        <div class="policy-step">
+          <div class="policy-step-num">5</div>
+          <div class="policy-step-content">
+            <div class="policy-step-title">Timeout Enforcement</div>
+            <div class="policy-step-desc">Wrap execution in 30s timeout context. Return QUERY_TIMEOUT with partial trace if exceeded.</div>
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,197,94,.1);color:var(--green)">OK → execute</span>
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,.1);color:var(--red)">EXCEEDED → QUERY_TIMEOUT</span>
+            </div>
+          </div>
+        </div>
+        <div class="policy-step">
+          <div class="policy-step-num">6</div>
+          <div class="policy-step-content">
+            <div class="policy-step-title">Audit Log Entry</div>
+            <div class="policy-step-desc">Every decision (pass or block) is recorded with user_id, tenant_id, query_id, trace_id, policy outcome, and timestamp.</div>
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(91,142,240,.1);color:var(--primary)">ALWAYS → audit_log written</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Provider capability matrix -->
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title">📊 Provider Capability Matrix</div>
+          <table style="width:100%;border-collapse:collapse;font-size:11px">
+            <thead>
+              <tr>
+                <th style="padding:6px 8px;text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border)">Provider</th>
+                <th style="padding:6px 8px;text-align:center;color:var(--text-muted);border-bottom:1px solid var(--border)">Schema</th>
+                <th style="padding:6px 8px;text-align:center;color:var(--text-muted);border-bottom:1px solid var(--border)">Query</th>
+                <th style="padding:6px 8px;text-align:center;color:var(--text-muted);border-bottom:1px solid var(--border)">Stream</th>
+                <th style="padding:6px 8px;text-align:center;color:var(--text-muted);border-bottom:1px solid var(--border)">Reports</th>
+                <th style="padding:6px 8px;text-align:center;color:var(--text-muted);border-bottom:1px solid var(--border)">Explain</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td style="padding:5px 8px;border-bottom:1px solid var(--border)"><span class="chip pg" style="font-size:9px;padding:1px 5px">PG</span> PostgreSQL</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--green)">✓</td></tr>
+              <tr><td style="padding:5px 8px;border-bottom:1px solid var(--border)"><span class="chip sql" style="font-size:9px;padding:1px 5px">SQL</span> SQL Server</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--green)">✓</td></tr>
+              <tr><td style="padding:5px 8px;border-bottom:1px solid var(--border)"><span style="font-size:9px;padding:1px 5px;border:1px solid rgba(52,168,83,.3);color:#4ade80;border-radius:3px;font-weight:600">ORA</span> Oracle</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--yellow)">◐</td></tr>
+              <tr><td style="padding:5px 8px;border-bottom:1px solid var(--border)"><span class="chip dynamo" style="font-size:9px;padding:1px 5px">DDB</span> DynamoDB</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--yellow)">◐</td></tr>
+              <tr><td style="padding:5px 8px;border-bottom:1px solid var(--border)"><span class="chip kafka" style="font-size:9px;padding:1px 5px">KFK</span> Kafka</td><td style="text-align:center;color:var(--yellow)">◐</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--yellow)">◐</td></tr>
+              <tr><td style="padding:5px 8px;border-bottom:1px solid var(--border)"><span class="chip pbi" style="font-size:9px;padding:1px 5px">PBI</span> Power BI</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--green)">✓</td></tr>
+              <tr><td style="padding:5px 8px"><span class="chip tableau" style="font-size:9px;padding:1px 5px">TBL</span> Tableau</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--text-muted)">—</td><td style="text-align:center;color:var(--green)">✓</td><td style="text-align:center;color:var(--green)">✓</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:8px;font-size:10px;color:var(--text-muted)">✓ Full support · ◐ Partial · — Not applicable</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🗺 MVP Build Phases</div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
+            <div style="display:flex;gap:10px;align-items:center;padding:6px 10px;background:rgba(34,197,94,.06);border-radius:6px;border:1px solid rgba(34,197,94,.2)">
+              <span style="color:var(--green);font-weight:700;flex-shrink:0">Phase 0</span>
+              <span style="color:var(--text-muted)">Hr 0-2: Contract freeze, capability matrix, policy defaults</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;padding:6px 10px;background:rgba(91,142,240,.06);border-radius:6px;border:1px solid rgba(91,142,240,.2)">
+              <span style="color:var(--primary);font-weight:700;flex-shrink:0">Phase 1</span>
+              <span style="color:var(--text-muted)">Hr 2-10: Gateway skeleton, registry, router, audit log</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;padding:6px 10px;background:rgba(34,211,200,.06);border-radius:6px;border:1px solid rgba(34,211,200,.2)">
+              <span style="color:var(--accent2);font-weight:700;flex-shrink:0">Phase 2</span>
+              <span style="color:var(--text-muted)">Hr 10-22: SQL + DynamoDB + Kafka adapters</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;padding:6px 10px;background:rgba(245,158,11,.06);border-radius:6px;border:1px solid rgba(245,158,11,.2)">
+              <span style="color:var(--yellow);font-weight:700;flex-shrink:0">Phase 3</span>
+              <span style="color:var(--text-muted)">Hr 22-34: Power BI + Tableau native connectors</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;padding:6px 10px;background:rgba(239,68,68,.06);border-radius:6px;border:1px solid rgba(239,68,68,.2)">
+              <span style="color:var(--red);font-weight:700;flex-shrink:0">Phase 4</span>
+              <span style="color:var(--text-muted)">Hr 34-40: Policy hardening + governance</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;padding:6px 10px;background:rgba(124,92,252,.06);border-radius:6px;border:1px solid rgba(124,92,252,.2)">
+              <span style="color:#a78bfa;font-weight:700;flex-shrink:0">Phase 5</span>
+              <span style="color:var(--text-muted)">Hr 40-48: E2E QA, demo packaging, submission</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DIAGRAM 5: What Needs To Be Done ═══ -->
+  <div class="arch-section">
+    <h3>5. What Needs to Be Built — Analysis</h3>
+    <p>Clear decomposition of what exists, what needs building, and what the gaps are.</p>
+    <div class="grid-3" style="gap:16px">
+      <div class="card" style="border-color:rgba(34,197,94,.3)">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--green);margin-bottom:10px">✓ Reuse (Existing MCPs)</div>
+        <ul style="list-style:none;padding:0;font-size:13px;display:flex;flex-direction:column;gap:6px">
+          <li style="display:flex;gap:8px"><span style="color:var(--green)">→</span> PostgreSQL MCP Server (community)</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--green)">→</span> SQL Server MCP Server (community)</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--green)">→</span> Oracle MCP Server (partial)</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--green)">→</span> DynamoDB MCP (community/AWS)</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--green)">→</span> Kafka MCP (community)</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:rgba(91,142,240,.3)">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--primary);margin-bottom:10px">🔨 Build (Core Gateway)</div>
+        <ul style="list-style:none;padding:0;font-size:13px;display:flex;flex-direction:column;gap:6px">
+          <li style="display:flex;gap:8px"><span style="color:var(--primary)">→</span> Python MCP Gateway service</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--primary)">→</span> Common tool contract definition</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--primary)">→</span> Provider adapter interface layer</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--primary)">→</span> Unified response normalizer</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--primary)">→</span> Policy engine (read-only sandbox)</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--primary)">→</span> Audit logger + trace propagation</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--primary)">→</span> Schema registry (cached index)</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:rgba(245,158,11,.3)">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--yellow);margin-bottom:10px">⭐ New (Gap-fill Connectors)</div>
+        <ul style="list-style:none;padding:0;font-size:13px;display:flex;flex-direction:column;gap:6px">
+          <li style="display:flex;gap:8px"><span style="color:var(--yellow)">→</span> Power BI REST API connector</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--yellow)">→</span> PBI workspace/dataset/report fetch</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--yellow)">→</span> PBI DAX measure extraction</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--yellow)">→</span> Tableau REST + Metadata API</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--yellow)">→</span> Tableau workbook/view explain</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--yellow)">→</span> LLM explain flow for BI metadata</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:rgba(34,211,200,.3)">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent2);margin-bottom:10px">🌐 Build (Web Frontend)</div>
+        <ul style="list-style:none;padding:0;font-size:13px;display:flex;flex-direction:column;gap:6px">
+          <li style="display:flex;gap:8px"><span style="color:var(--accent2)">→</span> React Chat Query UI</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--accent2)">→</span> Data Catalog Browser</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--accent2)">→</span> Report Viewer (PBI + Tableau)</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--accent2)">→</span> Query History + Audit view</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--accent2)">→</span> Admin Console (connectors, RBAC)</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--accent2)">→</span> Policy event display in UI</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:rgba(124,92,252,.3)">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#a78bfa;margin-bottom:10px">📱 Build (Android)</div>
+        <ul style="list-style:none;padding:0;font-size:13px;display:flex;flex-direction:column;gap:6px">
+          <li style="display:flex;gap:8px"><span style="color:#a78bfa">→</span> Same prompt/result UX on mobile</li>
+          <li style="display:flex;gap:8px"><span style="color:#a78bfa">→</span> Basemind Android SDK integration</li>
+          <li style="display:flex;gap:8px"><span style="color:#a78bfa">→</span> SSE/WebSocket streaming handler</li>
+          <li style="display:flex;gap:8px"><span style="color:#a78bfa">→</span> Policy event display (banners)</li>
+          <li style="display:flex;gap:8px"><span style="color:#a78bfa">→</span> Provenance bottom sheet</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:rgba(239,68,68,.3)">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--red);margin-bottom:10px">⚠️ Out of Scope (MVP)</div>
+        <ul style="list-style:none;padding:0;font-size:13px;display:flex;flex-direction:column;gap:6px;color:var(--text-muted)">
+          <li style="display:flex;gap:8px"><span style="color:var(--text-muted)">✗</span> Write / DML operations</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--text-muted)">✗</span> BI report authoring workflows</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--text-muted)">✗</span> Offline sync (mobile)</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--text-muted)">✗</span> Rebuild mature DB MCP servers</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--text-muted)">✗</span> Deep semantic modeling</li>
+          <li style="display:flex;gap:8px"><span style="color:var(--text-muted)">✗</span> Kafka full real-time (bounded only)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DIAGRAM 6: Suggested Final Architecture ═══ -->
+  <div class="arch-section">
+    <h3>6. Suggested Final Architecture Diagram</h3>
+    <p>The recommended complete architecture — annotated with technology choices and data flow direction.</p>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;overflow-x:auto">
+
+      <!-- Row 1: Clients -->
+      <div style="display:flex;justify-content:center;gap:20px;margin-bottom:8px">
+        <div class="flow-node primary" style="min-width:120px">📱 Android App<div class="node-sub">Basemind SDK</div></div>
+        <div class="flow-node primary" style="min-width:120px">🌐 Web App<div class="node-sub">React · SSE</div></div>
+      </div>
+      <div style="text-align:center;color:var(--text-muted);font-size:18px;margin:4px 0">↓</div>
+
+      <!-- Row 2: Basemind -->
+      <div style="display:flex;justify-content:center;margin-bottom:4px">
+        <div class="flow-node accent" style="min-width:320px;text-align:center">
+          🧠 Basemind API
+          <div class="node-sub">Identity · Session · Policy Profile · Prompt Orchestration · Trace</div>
+        </div>
+      </div>
+      <div style="text-align:center;color:var(--text-muted);font-size:18px;margin:4px 0">↓</div>
+
+      <!-- Row 3: MCP Gateway -->
+      <div style="display:flex;justify-content:center;margin-bottom:4px">
+        <div style="background:linear-gradient(135deg,rgba(34,211,200,.15),rgba(34,211,200,.05));border:2px solid rgba(34,211,200,.4);border-radius:var(--radius);padding:20px 32px;min-width:600px;text-align:center">
+          <div style="font-size:14px;font-weight:800;color:var(--accent2);margin-bottom:12px">⚙ MCP Connector Gateway <span style="font-size:11px;font-weight:400;color:var(--text-muted)">(Python · MCP SDK)</span></div>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+            <div style="padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-dim)">📋 Tool Contract</div>
+            <div style="padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-dim)">🛡 Policy Engine</div>
+            <div style="padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-dim)">🔀 Capability Router</div>
+            <div style="padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-dim)">📦 Response Normalizer</div>
+            <div style="padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-dim)">📚 Schema Registry</div>
+            <div style="padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-dim)">📋 Audit Logger</div>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:center;color:var(--text-muted);font-size:18px;margin:4px 0">↓</div>
+
+      <!-- Row 4: Adapters + Native -->
+      <div style="display:flex;justify-content:center;gap:12px;margin-bottom:4px;flex-wrap:wrap">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--green);letter-spacing:.06em">Adapters (Reused MCPs)</div>
+          <div style="display:flex;gap:8px">
+            <div class="flow-node green" style="padding:10px 14px;font-size:12px;min-width:0">🐘 PostgreSQL<div class="node-sub">SQLAlchemy</div></div>
+            <div class="flow-node green" style="padding:10px 14px;font-size:12px;min-width:0">🗄 SQL Server<div class="node-sub">SQLAlchemy</div></div>
+            <div class="flow-node green" style="padding:10px 14px;font-size:12px;min-width:0">🏛 Oracle<div class="node-sub">SQLAlchemy</div></div>
+            <div class="flow-node green" style="padding:10px 14px;font-size:12px;min-width:0">☁️ DynamoDB<div class="node-sub">boto3</div></div>
+            <div class="flow-node orange" style="padding:10px 14px;font-size:12px;min-width:0">⚡ Kafka<div class="node-sub">kafka-python</div></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--yellow);letter-spacing:.06em">Native Connectors (New Build)</div>
+          <div style="display:flex;gap:8px">
+            <div class="flow-node yellow" style="padding:10px 14px;font-size:12px;min-width:0">📊 Power BI<div class="node-sub">REST API</div></div>
+            <div class="flow-node teal" style="padding:10px 14px;font-size:12px;min-width:0">📈 Tableau<div class="node-sub">REST + Metadata</div></div>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:center;color:var(--text-muted);font-size:18px;margin:4px 0">↓</div>
+
+      <!-- Row 5: Data Stores -->
+      <div style="display:flex;justify-content:center;gap:12px">
+        <div style="padding:10px 20px;background:var(--surface2);border:1px dashed var(--border);border-radius:8px;font-size:12px;color:var(--text-muted);text-align:center">🗃 Databases<div style="font-size:10px">PG · MSSQL · Oracle · DDB</div></div>
+        <div style="padding:10px 20px;background:var(--surface2);border:1px dashed var(--border);border-radius:8px;font-size:12px;color:var(--text-muted);text-align:center">📡 Event Streams<div style="font-size:10px">Kafka Topics</div></div>
+        <div style="padding:10px 20px;background:var(--surface2);border:1px dashed var(--border);border-radius:8px;font-size:12px;color:var(--text-muted);text-align:center">📊 BI Platforms<div style="font-size:10px">Power BI · Tableau</div></div>
+      </div>
+
+      <!-- Legend -->
+      <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:16px;flex-wrap:wrap;font-size:11px">
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:2px;background:rgba(91,142,240,.3);border:1px solid rgba(91,142,240,.5)"></div>Client Layer</div>
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:2px;background:rgba(124,92,252,.3);border:1px solid rgba(124,92,252,.5)"></div>Basemind Orchestration</div>
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:2px;background:rgba(34,211,200,.2);border:1.5px solid rgba(34,211,200,.5)"></div>MCP Gateway (Build This)</div>
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:2px;background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.4)"></div>SQL Adapters (Reuse)</div>
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:2px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4)"></div>BI Connectors (New)</div>
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:2px;background:var(--surface2);border:1px dashed var(--border)"></div>External Data Sources</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary: What To Do Next -->
+  <div class="arch-section">
+    <h3>7. Recommended Build Sequence</h3>
+    <p>Prioritized action plan for the 48-hour hackathon execution. Focus on gateway core and BI connectors first.</p>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden">
+      <div style="display:grid;grid-template-columns:80px 1fr 120px 140px;padding:10px 20px;background:var(--surface2);font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);letter-spacing:.06em;border-bottom:1px solid var(--border)">
+        <span>Priority</span><span>Task</span><span>Who</span><span>Time</span>
+      </div>
+      <div style="display:grid;grid-template-columns:80px 1fr 120px 140px;padding:12px 20px;border-bottom:1px solid var(--border);align-items:center">
+        <span style="padding:2px 8px;border-radius:4px;background:rgba(239,68,68,.12);color:var(--red);font-size:11px;font-weight:700;width:fit-content">P0 · NOW</span>
+        <span style="font-size:13px">Freeze API contract + response schema + policy defaults</span>
+        <span style="font-size:12px;color:var(--text-muted)">All</span>
+        <span style="font-size:12px;color:var(--text-muted)">Hr 0-2</span>
+      </div>
+      <div style="display:grid;grid-template-columns:80px 1fr 120px 140px;padding:12px 20px;border-bottom:1px solid var(--border);align-items:center">
+        <span style="padding:2px 8px;border-radius:4px;background:rgba(91,142,240,.12);color:var(--primary);font-size:11px;font-weight:700;width:fit-content">P1</span>
+        <span style="font-size:13px">Python MCP Gateway shell · provider registry · router · audit log</span>
+        <span style="font-size:12px;color:var(--text-muted)">Platform Eng</span>
+        <span style="font-size:12px;color:var(--text-muted)">Hr 2-10</span>
+      </div>
+      <div style="display:grid;grid-template-columns:80px 1fr 120px 140px;padding:12px 20px;border-bottom:1px solid var(--border);align-items:center">
+        <span style="padding:2px 8px;border-radius:4px;background:rgba(34,211,200,.12);color:var(--accent2);font-size:11px;font-weight:700;width:fit-content">P2</span>
+        <span style="font-size:13px">PostgreSQL + SQL Server adapters (schema discovery + run_query)</span>
+        <span style="font-size:12px;color:var(--text-muted)">Integration A</span>
+        <span style="font-size:12px;color:var(--text-muted)">Hr 10-16</span>
+      </div>
+      <div style="display:grid;grid-template-columns:80px 1fr 120px 140px;padding:12px 20px;border-bottom:1px solid var(--border);align-items:center">
+        <span style="padding:2px 8px;border-radius:4px;background:rgba(34,211,200,.12);color:var(--accent2);font-size:11px;font-weight:700;width:fit-content">P2</span>
+        <span style="font-size:13px">Power BI native connector (workspace → report fetch → explain)</span>
+        <span style="font-size:12px;color:var(--text-muted)">Integration B</span>
+        <span style="font-size:12px;color:var(--text-muted)">Hr 10-18</span>
+      </div>
+      <div style="display:grid;grid-template-columns:80px 1fr 120px 140px;padding:12px 20px;border-bottom:1px solid var(--border);align-items:center">
+        <span style="padding:2px 8px;border-radius:4px;background:rgba(245,158,11,.12);color:var(--yellow);font-size:11px;font-weight:700;width:fit-content">P3</span>
+        <span style="font-size:13px">Tableau native connector + Kafka bounded stream adapter</span>
+        <span style="font-size:12px;color:var(--text-muted)">Integration A+B</span>
+        <span style="font-size:12px;color:var(--text-muted)">Hr 18-28</span>
+      </div>
+      <div style="display:grid;grid-template-columns:80px 1fr 120px 140px;padding:12px 20px;border-bottom:1px solid var(--border);align-items:center">
+        <span style="padding:2px 8px;border-radius:4px;background:rgba(124,92,252,.12);color:#a78bfa;font-size:11px;font-weight:700;width:fit-content">P3</span>
+        <span style="font-size:13px">Policy engine hardening (DML block, row limit, timeout, audit)</span>
+        <span style="font-size:12px;color:var(--text-muted)">Platform Eng</span>
+        <span style="font-size:12px;color:var(--text-muted)">Hr 28-36</span>
+      </div>
+      <div style="display:grid;grid-template-columns:80px 1fr 120px 140px;padding:12px 20px;border-bottom:1px solid var(--border);align-items:center">
+        <span style="padding:2px 8px;border-radius:4px;background:rgba(124,92,252,.12);color:#a78bfa;font-size:11px;font-weight:700;width:fit-content">P4</span>
+        <span style="font-size:13px">Web + Android UI — chat query, policy events, provenance panel</span>
+        <span style="font-size:12px;color:var(--text-muted)">Web + Android Eng</span>
+        <span style="font-size:12px;color:var(--text-muted)">Hr 22-38 (parallel)</span>
+      </div>
+      <div style="display:grid;grid-template-columns:80px 1fr 120px 140px;padding:12px 20px;align-items:center">
+        <span style="padding:2px 8px;border-radius:4px;background:rgba(34,197,94,.12);color:var(--green);font-size:11px;font-weight:700;width:fit-content">DEMO</span>
+        <span style="font-size:13px">E2E tests · fallback fixtures · demo script · pitch assets</span>
+        <span style="font-size:12px;color:var(--text-muted)">QA + Demo Eng</span>
+        <span style="font-size:12px;color:var(--text-muted)">Hr 38-48</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
